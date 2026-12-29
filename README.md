@@ -1,0 +1,92 @@
+# Daikoku
+
+Async MVVM for SwiftUI, built around a `@ViewModel` macro.
+
+You write a class with properties and plain `async` methods. Daikoku makes its state observable, lets buttons call its methods directly, and keeps track of what is loading, what is running and what failed.
+
+## The name
+
+Daikoku (大黒, "dye-koh-koo") is one of Japan's Seven Lucky Gods, associated with prosperity and the household. The main pillar of a traditional Japanese house, the *daikokubashira* (大黒柱), shares his name, and the word is also used for the person a family depends on.
+
+This package aims to be that pillar for an app: the part that holds up every screen, so you can concentrate on what goes in the rooms.
+
+## What it does
+
+```swift
+import Daikoku
+import SwiftUI
+
+@ViewModel
+final class RecipesViewModel {
+    private(set) var recipes: [Recipe] = []
+
+    func onLoad() async throws {
+        recipes = try await service.recipes()
+    }
+
+    func delete(_ recipe: Recipe) async throws {
+        try await service.delete(recipe)
+        recipes.removeAll { $0.id == recipe.id }
+    }
+
+    @Injected(\.recipeService) private var service
+}
+
+struct RecipesView: View {
+    @State private var viewModel = RecipesViewModel()
+
+    var body: some View {
+        List(viewModel.recipes) { recipe in
+            Button("Delete \(recipe.name)", role: .destructive) { viewModel.delete(recipe) }
+                .disabled(viewModel.isRunning(.delete))
+        }
+        .overlay {
+            if viewModel.isLoading { ProgressView() }
+        }
+        .viewModel(viewModel)
+    }
+}
+```
+
+- **Observation:** stored properties update the views that read them, as with `@Observable`.
+- **Actions:** `async` methods that return nothing and aren't private can be called from a button without a `Task`. `isRunning(.delete)` tells you whether one is in progress.
+- **Loading:** `.viewModel(viewModel)` runs `onLoad()` when the screen first appears, and `isLoading` is true until it finishes.
+- **Errors:** methods just throw. `.viewModel(viewModel)` shows an alert, with Try Again when loading failed. Cancelled work never shows an error.
+- **Services:** view models get their services through `@Injected`, so previews can use fake ones.
+- **Reacting to changes:** `for await` over `Observations({ self.query })` to run work when a property changes, with operators such as `debounce`.
+
+Navigation, networking and styling are left to the app.
+
+## Requirements
+
+- iOS 26 or macOS 26
+- Swift 6.2 or later
+
+## Installation
+
+In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/bryan-vh/Daikoku.git`, and select the `main` branch. There are no tagged releases yet.
+
+Or add it to a `Package.swift`:
+
+```swift
+.package(url: "https://github.com/bryan-vh/Daikoku.git", branch: "main")
+```
+
+Xcode asks you to trust the package's macros the first time you build.
+
+The examples assume the target's default actor isolation is `MainActor`. Without that setting, write `@MainActor @ViewModel`.
+
+## Dependencies
+
+| Package | Version | Used for |
+|---|---|---|
+| [Factory](https://github.com/hmlongco/Factory) | 3.7.1 or later | Registering services and injecting them with `@Injected` |
+| [Swift Async Algorithms](https://github.com/apple/swift-async-algorithms) | 1.1.0 or later | Operators for `for await` loops, such as `debounce` and `combineLatest` |
+| [SwiftSyntax](https://github.com/swiftlang/swift-syntax) | 602 up to 700 | Generating the macro's code at build time. It isn't included in your app |
+
+Swift Async Algorithms also brings in [Swift Collections](https://github.com/apple/swift-collections). `import Daikoku` includes Factory, Swift Async Algorithms and Apple's Observation framework, so you don't need to import them separately.
+
+## Learn more
+
+- [AGENTS.md](AGENTS.md) is the full guide: services, search, sheets, state shared between screens, and when to use less.
+- [Example](Example) is a small app where every other request fails on purpose, so you can see loading and error handling. Open `Example/Example.xcodeproj` and run it.
