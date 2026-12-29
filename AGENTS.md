@@ -250,7 +250,7 @@ Keep the `checkCancellation()`: it stops an old result from replacing a newer on
 
 ## React to a property
 
-`Observations` turns any property, stored or computed, into a sequence you can `for await`. Do it in a view model method, and run that method from `.task`, which ends the loop with the view.
+`observing` turns any property of a view model, stored or computed, into a sequence you can `for await`. Do it in a view model method, and run that method from `.task`, which ends the loop with the view.
 
 ```swift
 import Daikoku
@@ -264,7 +264,7 @@ final class NewRecipeViewModel {
     // MARK: - Observing
 
     func observeName() async {
-        for await name in Observations({ self.name }).debounce(for: .milliseconds(300)) {
+        for await name in observing.name.debounce(for: .milliseconds(300)) {
             let matches = try? await service.recipes(matching: name)
             isNameTaken = matches?.contains { $0.name == name } ?? false
         }
@@ -294,7 +294,10 @@ struct NewRecipeView: View {
 ```
 
 - It gives the current value first, then the latest value after each change. Changes made together arrive as one. Add `.dropFirst()` to skip the first value.
-- To follow several properties, return a tuple, or use `combineLatest(Observations({ self.name }), Observations({ self.servings }))` when each needs its own operators.
+- The same value can arrive twice in a row, mostly from computed properties. Add `.removeDuplicates()` when repeating the work would matter.
+- To follow several properties, use `combineLatest(observing.name, observing.servings)`.
+- `observing.recipe.name` doesn't compile. For a value inside a property, or in a store, use Apple's `Observations({ self.recipe.name })`, which is what `observing` returns.
+- The property's type must be `Sendable`.
 - The loop handles one value at a time. When a new value should cancel the work for the old one, as in search, use `.task(id:)`.
 - For a value derived from other properties, write a computed property instead.
 - Don't start these loops from a button or `onLoad`. They hold the view model until they end.

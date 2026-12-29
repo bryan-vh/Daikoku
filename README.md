@@ -53,7 +53,7 @@ struct RecipesView: View {
 - **Loading:** `.viewModel(viewModel)` runs `onLoad()` when the screen first appears, and `isLoading` is true until it finishes.
 - **Errors:** methods just throw. `.viewModel(viewModel)` shows an alert, with Try Again when loading failed. Cancelled work never shows an error.
 - **Services:** view models get their services through `@Injected`, so previews can use fake ones.
-- **Reacting to changes:** `for await` over `Observations({ self.query })` to run work when a property changes, with operators such as `debounce`.
+- **Reacting to changes:** `for await name in observing.name` runs work when a property changes, and works with operators such as `debounce`.
 
 Navigation, networking and styling are left to the app.
 
