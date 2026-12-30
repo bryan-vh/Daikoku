@@ -1,33 +1,6 @@
 {
-  "originHash" : "3a3f67877475a7b4bdb29073b93437e5eec4d3b240b82b9c724e4a794fd0b1d4",
+  "originHash" : "03280fbdf13b309f7b140053fe7dd5f73ee68eba113e6e0e8ef0e89b8d741259",
   "pins" : [
-    {
-      "identity" : "factory",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/hmlongco/Factory.git",
-      "state" : {
-        "revision" : "aea67902eade2baa8d1ece9b9be067893005dd69",
-        "version" : "3.7.1"
-      }
-    },
-    {
-      "identity" : "swift-async-algorithms",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-async-algorithms.git",
-      "state" : {
-        "revision" : "13713a4ffdee8abd929f92568ee9462a46ae26e0",
-        "version" : "1.1.7"
-      }
-    },
-    {
-      "identity" : "swift-collections",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-collections.git",
-      "state" : {
-        "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
-        "version" : "1.7.8"
-      }
-    },
     {
       "identity" : "swift-syntax",
       "kind" : "remoteSourceControl",

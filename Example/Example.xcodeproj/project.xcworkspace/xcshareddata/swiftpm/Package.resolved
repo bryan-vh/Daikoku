@@ -1,5 +1,5 @@
 {
-  "originHash" : "8cb4be7a971d9159eccfcb097f65c015ab4ccee7ffa1566fa04aad7c5f62eb58",
+  "originHash" : "b66d348d6c139317956ca742de3b48c43dcd62d19177d3d548aa182818be4d19",
   "pins" : [
     {
       "identity" : "factory",
@@ -8,24 +8,6 @@
       "state" : {
         "revision" : "aea67902eade2baa8d1ece9b9be067893005dd69",
         "version" : "3.7.1"
-      }
-    },
-    {
-      "identity" : "swift-async-algorithms",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-async-algorithms.git",
-      "state" : {
-        "revision" : "13713a4ffdee8abd929f92568ee9462a46ae26e0",
-        "version" : "1.1.7"
-      }
-    },
-    {
-      "identity" : "swift-collections",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-collections.git",
-      "state" : {
-        "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
-        "version" : "1.7.8"
       }
     },
     {
