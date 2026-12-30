@@ -16,18 +16,12 @@ let package = Package(
         .library(name: "Daikoku", targets: ["Daikoku"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-async-algorithms.git", from: "1.1.0"),
-        .package(url: "https://github.com/hmlongco/Factory.git", from: "3.7.1"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "602.0.0"..<"700.0.0"),
     ],
     targets: [
         .target(
             name: "Daikoku",
-            dependencies: [
-                "DaikokuMacros",
-                .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
-                .product(name: "FactoryKit", package: "Factory"),
-            ],
+            dependencies: ["DaikokuMacros"],
             swiftSettings: mainActorSettings
         ),
         .macro(

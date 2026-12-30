@@ -17,6 +17,7 @@ This package aims to be that pillar for an app: the part that holds up every scr
 
 ```swift
 import Daikoku
+import FactoryKit
 import SwiftUI
 
 @ViewModel
@@ -55,10 +56,10 @@ struct RecipesView: View {
 - **Actions:** `async` methods that return nothing and aren't private can be called from a button without a `Task`. `isRunning(.delete)` tells you whether one is in progress.
 - **Loading:** `.viewModel(viewModel)` runs `onLoad()` when the screen first appears, and `isLoading` is true until it finishes. If it fails, `loadError` says why and `reload()` tries again.
 - **Errors:** methods just throw. `.viewModel(viewModel)` shows an alert, with Try Again when loading failed. Cancelled work never shows an error.
-- **Services:** view models get their services through `@Injected`, so previews can use fake ones.
-- **Reacting to changes:** `for await name in observing.name` runs work when a property changes, and works with operators such as `debounce`.
+- **Services:** use any dependency injection you like, or pass services to `init`. `@Injected` from [Factory](https://github.com/hmlongco/Factory) works as is.
+- **Reacting to changes:** `for await name in observing.name` runs work when a property changes, and works with operators such as `debounce` from [Swift Async Algorithms](https://github.com/apple/swift-async-algorithms).
 
-Navigation, networking and styling are left to the app.
+Dependency injection, navigation, networking and styling are left to the app.
 
 ## Requirements
 
@@ -67,15 +68,15 @@ Navigation, networking and styling are left to the app.
 
 ## Installation
 
-In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/bryan-vh/Daikoku.git`, and choose **Up to Next Minor Version** from `0.1.0`.
+In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/bryan-vh/Daikoku.git`, and choose **Up to Next Minor Version** from `0.2.0`.
 
 Or add it to a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/bryan-vh/Daikoku.git", .upToNextMinor(from: "0.1.0"))
+.package(url: "https://github.com/bryan-vh/Daikoku.git", .upToNextMinor(from: "0.2.0"))
 ```
 
-Until 1.0, a new minor version such as 0.2.0 can include breaking changes.
+Until 1.0, a new minor version such as 0.3.0 can include breaking changes.
 
 Xcode asks you to trust the package's macros the first time you build.
 
@@ -85,14 +86,15 @@ The examples assume the target's default actor isolation is `MainActor`. Without
 
 | Package | Version | Used for |
 |---|---|---|
-| [Factory](https://github.com/hmlongco/Factory) | 3.7.1 or later | Registering services and injecting them with `@Injected` |
-| [Swift Async Algorithms](https://github.com/apple/swift-async-algorithms) | 1.1.0 or later | Operators for `for await` loops, such as `debounce` and `combineLatest` |
 | [SwiftSyntax](https://github.com/swiftlang/swift-syntax) | 602 up to 700 | Generating the macro's code at build time. It isn't included in your app |
 
-Swift Async Algorithms also brings in [Swift Collections](https://github.com/apple/swift-collections). `import Daikoku` includes Factory, Swift Async Algorithms and Apple's Observation framework, so you don't need to import them separately.
+`import Daikoku` also gives you Apple's Observation framework. The examples use Factory, which you add to your app separately.
+
+**Upgrading from 0.1.0:** Daikoku no longer includes Factory or Swift Async Algorithms. If you use them, add them to your app, then import `FactoryKit` or `AsyncAlgorithms` in the files that need them.
 
 ## Learn more
 
+- [Documentation](https://swiftpackageindex.com/bryan-vh/Daikoku/documentation) covers building a screen, calling actions and following a property.
 - [AGENTS.md](AGENTS.md) is the full guide: services, search, sheets, state shared between screens, and when to use less.
 - [Example](Example) is a small app where every other request fails on purpose, so you can see loading and error handling. Open `Example/Example.xcodeproj` and run it.
 - Run the tests with `swift test`.

@@ -1,4 +1,5 @@
 import Daikoku
+import FactoryKit
 
 @ViewModel
 final class RecipesViewModel {

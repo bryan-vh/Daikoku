@@ -1,4 +1,4 @@
-import Daikoku
+import FactoryKit
 
 extension Container {
     var recipeService: Factory<any RecipeService> {

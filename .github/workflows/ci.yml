@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Xcode ${{ matrix.xcode }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first is the oldest supported Swift version, 6.2.
+        xcode: ["26.0.1", "26.6"]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app
+    steps:
+      - uses: actions/checkout@v5
+      - name: Show Swift version
+        run: swift --version
+      - name: Run tests
+        run: swift test
+      - name: Build example app
+        run: >
+          xcodebuild build
+          -project Example/Example.xcodeproj
+          -scheme Example
+          -destination 'generic/platform=iOS Simulator'
+          -skipMacroValidation
+          CODE_SIGNING_ALLOWED=NO

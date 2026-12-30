@@ -1,15 +1,16 @@
 # Daikoku
 
-Async MVVM for SwiftUI apps, built around a `@ViewModel` macro. You write properties and plain `async` methods; it adds observation, loading and error state, and versions of those methods that buttons can call. Services are injected with Factory. Navigation, networking and styling belong to the app.
+Async MVVM for SwiftUI apps, built around a `@ViewModel` macro. You write properties and plain `async` methods; it adds observation, loading and error state, and versions of those methods that buttons can call. Dependency injection, navigation, networking and styling belong to the app. The examples inject services with Factory.
 
 `View → ViewModel → Service`. Views never call services, and services never know about view models.
 
 ## Add it to an app
 
-1. Add the package and link the `Daikoku` product. Requires iOS 26 and Swift 6.2 tools. `import Daikoku` includes FactoryKit, Observation and AsyncAlgorithms. Ask before raising an existing app's minimum iOS version for it. If the app already uses Factory, it must be on 3.7.1 or later; ask before upgrading it from 2.x.
-2. Use these build settings in new apps: `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`. The examples below assume them. Without main-actor default isolation, write `@MainActor @ViewModel`.
-3. If Xcode asks whether to trust the package's macros, the user has to approve it.
-4. Agents working in the app don't see this file on their own. Copy this into the app's `CLAUDE.md` or `AGENTS.md`:
+1. Add the package and link the `Daikoku` product. Requires iOS 26 and Swift 6.2 tools. `import Daikoku` includes Observation. Ask before raising an existing app's minimum iOS version for it.
+2. Add Factory (`https://github.com/hmlongco/Factory.git`, product `FactoryKit`) to inject services as shown here, unless the app already has its own way. Without it, pass services to the view model's `init`. Add Swift Async Algorithms (`https://github.com/apple/swift-async-algorithms.git`, product `AsyncAlgorithms`) only when you need operators such as `debounce`.
+3. Use these build settings in new apps: `SWIFT_VERSION = 6.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`. The examples below assume them. Without main-actor default isolation, write `@MainActor @ViewModel`.
+4. If Xcode asks whether to trust the package's macros, the user has to approve it.
+5. Agents working in the app don't see this file on their own. Copy this into the app's `CLAUDE.md` or `AGENTS.md`:
 
    > Screens use Daikoku: view models are `@ViewModel` classes with `async throws` methods, connected with `.viewModel(viewModel)`, and services are injected with Factory from `App/Dependencies.swift`. Before adding a screen or service, read `AGENTS.md` in the Daikoku package.
 
@@ -54,7 +55,7 @@ nonisolated extension RemoteRecipeService {
 Register every service in `App/Dependencies.swift`, typed as its protocol. Give it an `onPreview` version so previews stay offline.
 
 ```swift
-import Daikoku
+import FactoryKit
 
 extension Container {
     var recipeService: Factory<any RecipeService> {
@@ -71,6 +72,7 @@ One per screen that has logic.
 
 ```swift
 import Daikoku
+import FactoryKit
 
 @ViewModel
 final class RecipesViewModel {
@@ -171,6 +173,7 @@ struct RecipesView: View {
 
 ```swift
 import Daikoku
+import FactoryKit
 import SwiftUI
 
 @ViewModel
@@ -231,6 +234,7 @@ Reload with `.task(id:)`. A new value cancels the previous search, and cancellat
 
 ```swift
 import Daikoku
+import FactoryKit
 import SwiftUI
 
 @ViewModel
@@ -277,7 +281,9 @@ Keep the `checkCancellation()`: it stops an old result from replacing a newer on
 `observing` turns any property of a view model, stored or computed, into a sequence you can `for await`. Do it in a view model method, and run that method from `.task`, which ends the loop with the view.
 
 ```swift
+import AsyncAlgorithms
 import Daikoku
+import FactoryKit
 import SwiftUI
 
 @ViewModel
@@ -317,6 +323,7 @@ struct NewRecipeView: View {
 }
 ```
 
+- `debounce`, `removeDuplicates` and `combineLatest` come from Swift Async Algorithms, so import `AsyncAlgorithms` to use them.
 - It gives the current value first, then the latest value after each change. Changes made together arrive as one. Add `.dropFirst()` to skip the first value.
 - The same value can arrive twice in a row, mostly from computed properties. Add `.removeDuplicates()` when repeating the work would matter.
 - To follow several properties, use `combineLatest(observing.name, observing.servings)`.
@@ -332,6 +339,7 @@ Put it in one `@Observable` store, registered as a singleton. View models read i
 
 ```swift
 import Daikoku
+import FactoryKit
 
 @Observable
 final class RecipeStore {
@@ -381,4 +389,5 @@ final class RecipeCountViewModel {
 - `Sources/DaikokuMacros` generates code; `Sources/Daikoku` holds everything the generated code calls. Keep generated code thin and put behavior in `ViewModelActivity`.
 - Properties are tracked by Apple's `@ObservationTracked`, which calls members that `ViewModelMacro` copies from `@Observable`. If a new Xcode reports a missing member there, expand `@Observable` on any class and copy what changed.
 - `swift test` covers actions, loading, cancellation, view updates and the macro's errors. Add a test when you change any of them.
+- `Sources/Daikoku/Daikoku.docc` is the hosted documentation. Update it, this file and the README when the public API changes.
 - `Example/` runs the pattern with every other request failing. Run it after changing the macro.

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4D56564D0000000000000001 /* Daikoku in Frameworks */ = {isa = PBXBuildFile; productRef = 4D56564D0000000000000002 /* Daikoku */; };
+		4D56564D0000000000000012 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4D56564D0000000000000013 /* FactoryKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D56564D0000000000000001 /* Daikoku in Frameworks */,
+				4D56564D0000000000000012 /* FactoryKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -66,6 +68,7 @@
 			name = Example;
 			packageProductDependencies = (
 				4D56564D0000000000000002 /* Daikoku */,
+				4D56564D0000000000000013 /* FactoryKit */,
 			);
 			productName = Example;
 			productReference = 4D56564D0000000000000003 /* Example.app */;
@@ -92,6 +95,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				4D56564D000000000000000D /* XCLocalSwiftPackageReference ".." */,
+				4D56564D0000000000000014 /* XCRemoteSwiftPackageReference "Factory" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4D56564D0000000000000007 /* Products */;
@@ -204,10 +208,26 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		4D56564D0000000000000014 /* XCRemoteSwiftPackageReference "Factory" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/hmlongco/Factory.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.7.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		4D56564D0000000000000002 /* Daikoku */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Daikoku;
+		};
+		4D56564D0000000000000013 /* FactoryKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D56564D0000000000000014 /* XCRemoteSwiftPackageReference "Factory" */;
+			productName = FactoryKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
