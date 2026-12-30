@@ -50,7 +50,7 @@ struct RecipesView: View {
 
 - **Observation:** stored properties update the views that read them, as with `@Observable`.
 - **Actions:** `async` methods that return nothing and aren't private can be called from a button without a `Task`. `isRunning(.delete)` tells you whether one is in progress.
-- **Loading:** `.viewModel(viewModel)` runs `onLoad()` when the screen first appears, and `isLoading` is true until it finishes.
+- **Loading:** `.viewModel(viewModel)` runs `onLoad()` when the screen first appears, and `isLoading` is true until it finishes. If it fails, `loadError` says why and `reload()` tries again.
 - **Errors:** methods just throw. `.viewModel(viewModel)` shows an alert, with Try Again when loading failed. Cancelled work never shows an error.
 - **Services:** view models get their services through `@Injected`, so previews can use fake ones.
 - **Reacting to changes:** `for await name in observing.name` runs work when a property changes, and works with operators such as `debounce`.
@@ -90,3 +90,4 @@ Swift Async Algorithms also brings in [Swift Collections](https://github.com/app
 
 - [AGENTS.md](AGENTS.md) is the full guide: services, search, sheets, state shared between screens, and when to use less.
 - [Example](Example) is a small app where every other request fails on purpose, so you can see loading and error handling. Open `Example/Example.xcodeproj` and run it.
+- Run the tests with `swift test`.

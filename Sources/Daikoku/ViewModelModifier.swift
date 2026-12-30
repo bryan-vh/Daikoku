@@ -17,25 +17,22 @@ private struct ViewModelModifier<Model: ViewModel>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task(id: ObjectIdentifier(viewModel)) { await load() }
+            .task(id: ObjectIdentifier(viewModel)) {
+                await activity.loadIfNeeded { try await viewModel.onLoad() }
+            }
             .alert(
                 "Something went wrong",
                 isPresented: $activity.failure.isPresent,
                 presenting: activity.failure
             ) { failure in
                 if failure.action == nil {
-                    Button("Try Again") { Task { await load() } }
+                    // Waits for the alert to close, which would otherwise clear an error from the new attempt.
+                    Button("Try Again") { Task { viewModel.reload() } }
                     Button("Cancel", role: .cancel) {}
                 }
             } message: { failure in
                 Text(failure.error.localizedDescription)
             }
-    }
-
-    // MARK: - Private
-
-    private func load() async {
-        await activity.load { try await viewModel.onLoad() }
     }
 }
 

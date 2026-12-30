@@ -15,7 +15,17 @@ struct RecipesView: View {
             }
         }
         .overlay {
-            if viewModel.isLoading { ProgressView() }
+            if viewModel.isLoading {
+                ProgressView()
+            } else if let error = viewModel.loadError, viewModel.recipes.isEmpty {
+                ContentUnavailableView {
+                    Label("Couldn't load recipes", systemImage: "wifi.slash")
+                } description: {
+                    Text(error.localizedDescription)
+                } actions: {
+                    Button("Try Again") { viewModel.reload() }
+                }
+            }
         }
         .refreshable { await viewModel.refresh().finish() }
         .navigationTitle("Recipes")

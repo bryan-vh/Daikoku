@@ -12,6 +12,11 @@ extension VariableDeclSyntax {
 
     /// Why a property that should be observed can't be.
     var trackingProblem: String? {
+        if let wrapper = viewOnlyWrapper {
+            return wrapper == "Published"
+                ? "@Published doesn't update views in a view model. Remove it; plain properties are observed"
+                : "@\(wrapper) only works in a view. Move it there, or mark it @ObservationIgnored if views don't show it"
+        }
         guard isCandidate else { return nil }
         if identifier == nil { return "Declare each property of a view model separately, so it can be observed" }
         if modifiers.contains(anyOf: .lazy, .weak, .unowned) {
@@ -25,11 +30,27 @@ extension VariableDeclSyntax {
     /// Stored instance `var`s without a wrapper or other macro.
     private var isCandidate: Bool {
         guard bindingSpecifier.tokenKind == .keyword(.var), !modifiers.contains(anyOf: .static, .class) else { return false }
-        let hasWrapper = attributes.contains { attribute in
-            guard let name = attribute.as(AttributeSyntax.self)?.attributeName.trimmedDescription else { return true }
-            return name != "MainActor" && name != "available"
-        }
-        return !hasWrapper && bindings.allSatisfy(\.isStored)
+        return attributeNames.isSubset(of: ["MainActor", "available"]) && bindings.allSatisfy(\.isStored)
+    }
+
+    /// A wrapper that compiles in a class but never updates the views that read it.
+    private var viewOnlyWrapper: String? {
+        guard !attributeNames.contains("ObservationIgnored") else { return nil }
+        return attributeNames.intersection([
+            "AppStorage", "Bindable", "Binding", "Environment", "EnvironmentObject", "FetchRequest", "FocusState",
+            "GestureState", "Namespace", "ObservedObject", "Published", "Query", "SceneStorage", "SectionedFetchRequest",
+            "State", "StateObject",
+        ]).first
+    }
+
+    /// Without modules or generic arguments: `State` for `@SwiftUI.State<Int>`.
+    private var attributeNames: Set<String> {
+        Set(attributes.map { attribute in
+            guard let type = attribute.as(AttributeSyntax.self)?.attributeName else { return "#if" }
+            return type.as(MemberTypeSyntax.self)?.name.text
+                ?? type.as(IdentifierTypeSyntax.self)?.name.text
+                ?? type.trimmedDescription
+        })
     }
 }
 

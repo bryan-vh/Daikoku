@@ -3,6 +3,12 @@
 import CompilerPluginSupport
 import PackageDescription
 
+let mainActorSettings: [SwiftSetting] = [
+    .defaultIsolation(MainActor.self),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+]
+
 let package = Package(
     name: "Daikoku",
     platforms: [.iOS(.v26), .macOS(.v26)],
@@ -22,17 +28,21 @@ let package = Package(
                 .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
                 .product(name: "FactoryKit", package: "Factory"),
             ],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self),
-                .enableUpcomingFeature("InferIsolatedConformances"),
-                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-            ]
+            swiftSettings: mainActorSettings
         ),
         .macro(
             name: "DaikokuMacros",
             dependencies: [
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+            ]
+        ),
+        .testTarget(name: "DaikokuTests", dependencies: ["Daikoku"], swiftSettings: mainActorSettings),
+        .testTarget(
+            name: "DaikokuMacrosTests",
+            dependencies: [
+                "DaikokuMacros",
+                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
             ]
         ),
     ]

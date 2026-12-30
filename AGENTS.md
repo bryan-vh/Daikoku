@@ -19,7 +19,7 @@ In an existing app, use it for new screens and leave the others alone unless ask
 
 ### 1. Service
 
-Put a protocol in front of anything that leaves the app: network, database, system frameworks. The protocol and its models are `nonisolated` and `Sendable`, so an implementation can be an actor or a struct. Errors reach the user through `localizedDescription`, so throw a `LocalizedError` with text a person can act on.
+Put a protocol in front of anything that leaves the app: network, database, system frameworks. The protocol and its models are `nonisolated` and `Sendable`, so an implementation can be an actor or a struct. With the settings above, a struct's `async` methods run on the main actor when a view model calls them: waiting for the network is fine, but decoding a large response there freezes the screen. Mark methods that do heavy work `@concurrent`, or use an actor. Errors reach the user through `localizedDescription`, so throw a `LocalizedError` with text a person can act on.
 
 ```swift
 import Foundation
@@ -34,6 +34,18 @@ nonisolated protocol RecipeService: Sendable {
     func save(_ recipe: Recipe) async throws
     func delete(_ recipe: Recipe) async throws
     func updates() -> AsyncStream<[Recipe]>
+}
+```
+
+```swift
+import Foundation
+
+nonisolated extension RemoteRecipeService {
+    @concurrent
+    func fetch<Response: Decodable & Sendable>(_ url: URL) async throws -> Response {
+        let (data, _) = try await URLSession.shared.data(from: url)
+        return try JSONDecoder().decode(Response.self, from: data)
+    }
 }
 ```
 
@@ -95,6 +107,8 @@ final class RecipesViewModel {
 
 - Every `async` method that isn't private and returns nothing is an **action**. Let errors throw; don't add `do`/`catch`, `isLoading` or `errorMessage`. Catch only to recover, or to show an error somewhere other than the alert.
 - Don't add `@Observable`, `@ObservationIgnored @Injected`, or a `ViewModel` conformance. The macro covers them.
+- Write actions in the class itself. The macro can't see methods in an extension or inside `#if`.
+- Plain `var`s are observed. SwiftUI wrappers such as `@AppStorage` and `@Published` don't update views from a class, so the macro rejects them. Other property wrappers are allowed but not observed.
 - Change state after the service succeeds.
 - The class can't have its own nested type called `Action`.
 
@@ -113,7 +127,15 @@ struct RecipesView: View {
                 .disabled(viewModel.isRunning(.delete))
         }
         .overlay {
-            if viewModel.isLoading { ProgressView() }
+            if viewModel.isLoading {
+                ProgressView()
+            } else if viewModel.recipes.isEmpty {
+                if viewModel.loadError == nil {
+                    Text("No recipes yet")
+                } else {
+                    Button("Try Again") { viewModel.reload() }
+                }
+            }
         }
         .refreshable { await viewModel.refresh().finish() }
         .task { await viewModel.observeUpdates() }
@@ -128,19 +150,21 @@ struct RecipesView: View {
 
 - `.viewModel(viewModel)` runs `onLoad` and shows an alert when it or an action fails. Apply it once, to the outermost view of the screen that owns the view model. Don't add a `.task` that calls `onLoad`.
 - `onLoad` runs once. It runs again on a later appearance only if it hasn't succeeded.
+- `loadError` stays set after the alert closes, until `onLoad` runs again. Check it when there is nothing to show, or a failed load looks like "no results". Don't cover content with it, since a refresh can succeed after a failed load. `reload()` runs `onLoad` again and sets `isLoading`; for pull to refresh, use an action.
 
 ## Calling actions
 
 | From | Write | What happens |
 |---|---|---|
 | A button | `viewModel.delete(recipe)` | Runs in a tracked task |
-| `.refreshable`, `.task(id:)` | `await viewModel.refresh().finish()` | Tracked, and cancelled with the view's task |
+| `.refreshable`, `.task(id:)` | `await viewModel.refresh().finish()` | Tracked, and cancelled with the view's task unless something else started or joined the same run |
 | Another view model method | `try await refresh()` | A plain call; errors go to the caller |
 | A loop over a stream, in `.task` | `await viewModel.observeUpdates()` | A plain call that ends with the view |
 
 - A button's action starts at once and runs up to its first real wait before the call returns. `viewModel.send()` followed by clearing the text field still sends the text.
 - `isRunning(.delete)` is true while any `delete` runs. `isLoading` covers `onLoad` only.
 - An action without parameters that is already running isn't started twice; the second call joins the first. Actions with parameters always run, so disable the button while `isRunning` if repeating one would do harm.
+- In an `async` function or `Task`, `viewModel.save()` on its own means the version that needs `await`, which isn't tracked. Add `.finish()`, or give the result a type: `let save: ActionTask = viewModel.save()`.
 - Methods with generic, `inout`, variadic or non-escaping closure parameters stay plain `async` methods.
 
 `finish()` returns whether the action succeeded, for closing a sheet after a save:
@@ -356,4 +380,5 @@ final class RecipeCountViewModel {
 
 - `Sources/DaikokuMacros` generates code; `Sources/Daikoku` holds everything the generated code calls. Keep generated code thin and put behavior in `ViewModelActivity`.
 - Properties are tracked by Apple's `@ObservationTracked`, which calls members that `ViewModelMacro` copies from `@Observable`. If a new Xcode reports a missing member there, expand `@Observable` on any class and copy what changed.
+- `swift test` covers actions, loading, cancellation, view updates and the macro's errors. Add a test when you change any of them.
 - `Example/` runs the pattern with every other request failing. Run it after changing the macro.

@@ -1,11 +1,12 @@
 import Observation
 
-/// Tracks what a view model is doing. `@ViewModel` creates one; use `isRunning(_:)`, `isLoading` and `error`
-/// on the view model instead.
+/// Tracks what a view model is doing. `@ViewModel` creates one; use `isRunning(_:)`, `isLoading`, `loadError` and
+/// `error` on the view model instead.
 @Observable
 public final class ViewModelActivity<Action: Hashable & Sendable> {
     enum LoadState {
-        case pending, loaded, failed
+        case pending, loaded
+        case failed(any Error)
     }
 
     struct Failure {
@@ -14,6 +15,7 @@ public final class ViewModelActivity<Action: Hashable & Sendable> {
         let error: any Error
     }
 
+    /// The error to show in the alert.
     var failure: Failure?
     private(set) var loadState = LoadState.pending
 
@@ -29,20 +31,11 @@ public final class ViewModelActivity<Action: Hashable & Sendable> {
         joinsRunning: Bool,
         _ work: @escaping () async throws -> Void
     ) -> ActionTask {
-        if joinsRunning, let latest = latestRuns[action]?.task, !latest.isCancelled { return latest }
+        let runs = runs(of: action)
+        if joinsRunning, let latest = runs.latest, latest.join() { return latest }
 
         clearFailure(of: action)
-        runCounts[action, default: 0] += 1
-        lastRunID += 1
-        let id = lastRunID
-        var finished = false
-        // Starts now, so the action reads state as it was at the tap, before the view changes anything else.
-        let task = ActionTask(task: Task.immediate {
-            defer {
-                runCounts[action, default: 1] -= 1
-                finished = true
-                if latestRuns[action]?.id == id { latestRuns[action] = nil }
-            }
+        return runs.start { [self] _ in
             do {
                 try await work()
                 return true
@@ -50,34 +43,56 @@ public final class ViewModelActivity<Action: Hashable & Sendable> {
                 report(error, from: action)
                 return false
             }
-        })
-        if !finished { latestRuns[action] = (id, task) }
-        return task
+        }
     }
 
     func isRunning(_ action: Action) -> Bool {
-        runCounts[action, default: 0] > 0
+        runs(of: action).isRunning
     }
 
     // MARK: - Loading
 
-    func load(_ work: () async throws -> Void) async {
-        guard loadState != .loaded else { return }
+    var isLoading: Bool {
+        if case .pending = loadState { true } else { false }
+    }
+
+    func loadIfNeeded(_ work: @escaping () async throws -> Void) async {
+        if case .loaded = loadState { return }
+        await load(work).finish()
+    }
+
+    func load(_ work: @escaping () async throws -> Void) -> ActionTask {
+        if let latest = loads.latest, latest.join() { return latest }
+
         clearFailure(of: nil)
-        loadState = .pending
-        do {
-            try await work()
-            loadState = .loaded
-        } catch {
-            if report(error, from: nil) { loadState = .failed }
+        let previousState = loadState
+        if !isLoading { loadState = .pending }
+        return loads.start { [self] run in
+            var newState = LoadState.loaded
+            var succeeded = true
+            do {
+                try await work()
+            } catch {
+                newState = report(error, from: nil) ? .failed(error) : previousState
+                succeeded = false
+            }
+            // A cancelled load can end after the one that replaced it has started.
+            if loads.latest === run { loadState = newState }
+            return succeeded
         }
     }
 
     // MARK: - Private
 
-    private var runCounts: [Action: Int] = [:]
-    @ObservationIgnored private var latestRuns: [Action: (id: Int, task: ActionTask)] = [:]
-    @ObservationIgnored private var lastRunID = 0
+    @ObservationIgnored private var runs: [Action: ActionRuns] = [:]
+    @ObservationIgnored private let loads = ActionRuns()
+
+    private func runs(of action: Action) -> ActionRuns {
+        if let existing = runs[action] { return existing }
+        let new = ActionRuns()
+        runs[action] = new
+        return new
+    }
 
     private func clearFailure(of action: Action?) {
         if let failure, failure.action == action { self.failure = nil }
@@ -92,25 +107,32 @@ public final class ViewModelActivity<Action: Hashable & Sendable> {
     }
 }
 
-/// A running action, returned when an action is called without `await`.
-public struct ActionTask: Sendable {
-    let task: Task<Bool, Never>
-
-    nonisolated var isCancelled: Bool { task.isCancelled }
+/// The runs of one action. Each action has its own, so a view that reads `isRunning(.delete)` isn't updated when
+/// other actions run.
+@Observable
+final class ActionRuns {
+    private(set) var isRunning = false
+    @ObservationIgnored private(set) var latest: ActionTask?
 
     // MARK: - Actions
 
-    /// Waits for the action to end, and returns whether it succeeded. Cancelling the caller cancels the action.
-    @discardableResult
-    public func finish() async -> Bool {
-        await withTaskCancellationHandler {
-            await task.value
-        } onCancel: {
-            task.cancel()
-        }
+    /// Starts now, so the action reads state as it was at the tap, before the view changes anything else.
+    func start(_ work: @escaping (ActionTask) async -> Bool) -> ActionTask {
+        let run = ActionTask()
+        latest = run
+        count += 1
+        isRunning = true
+        run.start(Task.immediate { [self] in
+            let succeeded = await work(run)
+            count -= 1
+            isRunning = count > 0
+            if latest === run { latest = nil }
+            return succeeded
+        })
+        return run
     }
 
-    public nonisolated func cancel() {
-        task.cancel()
-    }
+    // MARK: - Private
+
+    @ObservationIgnored private var count = 0
 }
