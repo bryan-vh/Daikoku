@@ -2,6 +2,9 @@
 
 Async MVVM for SwiftUI, built around a `@ViewModel` macro.
 
+[![Supported Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fbryan-vh%2FDaikoku%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/bryan-vh/Daikoku)
+[![Supported platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fbryan-vh%2FDaikoku%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/bryan-vh/Daikoku)
+
 You write a class with properties and plain `async` methods. Daikoku makes its state observable, lets buttons call its methods directly, and keeps track of what is loading, what is running and what failed.
 
 ## The name
