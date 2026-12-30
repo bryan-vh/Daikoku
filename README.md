@@ -64,13 +64,15 @@ Navigation, networking and styling are left to the app.
 
 ## Installation
 
-In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/bryan-vh/Daikoku.git`, and select the `main` branch. There are no tagged releases yet.
+In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/bryan-vh/Daikoku.git`, and choose **Up to Next Minor Version** from `0.1.0`.
 
 Or add it to a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/bryan-vh/Daikoku.git", branch: "main")
+.package(url: "https://github.com/bryan-vh/Daikoku.git", .upToNextMinor(from: "0.1.0"))
 ```
+
+Until 1.0, a new minor version such as 0.2.0 can include breaking changes.
 
 Xcode asks you to trust the package's macros the first time you build.
 
@@ -91,3 +93,7 @@ Swift Async Algorithms also brings in [Swift Collections](https://github.com/app
 - [AGENTS.md](AGENTS.md) is the full guide: services, search, sheets, state shared between screens, and when to use less.
 - [Example](Example) is a small app where every other request fails on purpose, so you can see loading and error handling. Open `Example/Example.xcodeproj` and run it.
 - Run the tests with `swift test`.
+
+## License
+
+Daikoku is available under the [MIT license](LICENSE).
